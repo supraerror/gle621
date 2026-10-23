@@ -177,5 +177,25 @@ fn do_json_decode_list_reader(
 }
 
 pub fn main() -> Nil {
-  io.println("Hello from gle621!")
+  let client = e6client.new("username", "api_key")
+
+  case search_posts_paginated(client, "kirby rating:s", 200, 5) {
+    Ok(posts) -> {
+      io.println(
+        "✅ Fetched " <> int.to_string(list.length(posts)) <> " posts in total",
+      )
+    }
+    Error(client.ResponseError(response:)) -> {
+      io.println(
+        "❌ Error during pagination: "
+        <> response.status |> int.to_string
+        <> " "
+        <> response.body,
+      )
+    }
+    Error(client.RequestError(message:)) -> {
+      io.println("RequestError")
+      io.println_error("❌ Error during pagination: " <> message)
+    }
+  }
 }
