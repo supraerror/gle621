@@ -1,5 +1,8 @@
+import gle621/client
 import gle621/post
 import gleam/dict
+import gleam/http
+import gleam/http/request
 import gleam/json
 import gleam/option.{None, Some}
 import gleam/string
@@ -40,4 +43,26 @@ pub fn decode_integer_duration_test() {
     string.replace(deleted_post, "\"duration\":null", "\"duration\":15")
   let assert Ok(post) = json.parse(body, post.e6_post_decoder())
   assert post.files.meta.duration == Some(15.0)
+}
+
+pub fn new_custom_test() {
+  let assert Ok(client.E6Client(inner:)) =
+    client.new_custom("http://localhost:3000/", "user", "key")
+  assert inner.host == "localhost"
+  assert inner.port == Some(3000)
+  assert inner.scheme == http.Http
+  assert request.get_header(inner, "user-agent")
+    == Ok("Gle621/1.0 (by user on localhost)")
+
+  let assert Ok(client.E6Client(inner:)) =
+    client.new_custom("https://booru.example.com", "user", "key")
+  assert inner.port == None
+  assert inner.scheme == http.Https
+}
+
+pub fn new_custom_invalid_url_test() {
+  assert client.new_custom("booru.example.com", "u", "k") == Error(Nil)
+  assert client.new_custom("ftp://booru.example.com", "u", "k") == Error(Nil)
+  assert client.new_custom("https://booru.example.com/api", "u", "k")
+    == Error(Nil)
 }
