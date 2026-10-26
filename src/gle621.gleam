@@ -20,11 +20,24 @@
 
 import gle621/client.{type E6Client}
 import gle621/post.{type E6Post}
+import gleam/dynamic/decode.{type Decoder}
 import gleam/http
 import gleam/http/request.{type Request}
 import gleam/http/response.{type Response}
 import gleam/int
 import gleam/json
+import gleam/list
+import gleam/result
+import gleam/string
+
+/// Why a response could not be turned into posts.
+pub type E6Error {
+  /// The server answered with a status other than 200
+  /// (bad credentials, rate limit, unknown post…).
+  UnexpectedStatus(status: Int, body: String)
+  /// The body is not the expected JSON; the message says which field failed.
+  InvalidBody(message: String)
+}
 
 const v2 = #("v2", "true")
 
@@ -59,13 +72,46 @@ pub fn post_request(cl: E6Client, id: Int) -> Request(String) {
 /// Decodes the response to `posts_request`.
 pub fn decode_posts(
   response: Response(String),
-) -> Result(List(E6Post), json.DecodeError) {
-  json.parse(response.body, post.e6_posts_response_decoder())
+) -> Result(List(E6Post), E6Error) {
+  decode_response(response, post.e6_posts_response_decoder())
 }
 
 /// Decodes the response to `post_request`.
-pub fn decode_post(
+/// An unknown id gives `UnexpectedStatus(404, _)`.
+pub fn decode_post(response: Response(String)) -> Result(E6Post, E6Error) {
+  decode_response(response, post.e6_post_decoder())
+}
+
+/// Checks for a 200 status and decodes the body.
+fn decode_response(
   response: Response(String),
-) -> Result(E6Post, json.DecodeError) {
-  json.parse(response.body, post.e6_post_decoder())
+  decoder: Decoder(a),
+) -> Result(a, E6Error) {
+  case response.status {
+    200 ->
+      response.body
+      |> json.parse(decoder)
+      |> result.map_error(fn(err_json) {
+        case err_json {
+          json.UnexpectedEndOfInput -> "UnexpectedEndOfInput"
+          json.UnexpectedByte(s) -> "UnexpectedByte : " <> s
+          json.UnexpectedSequence(s) -> "UnexpectedSequence : " <> s
+          json.UnableToDecode(li) ->
+            li
+            |> list.map(decode_error_to_string)
+            |> string.join(" ")
+        }
+        |> InvalidBody
+      })
+    status -> Error(UnexpectedStatus(status:, body: response.body))
+  }
+}
+
+fn decode_error_to_string(error: decode.DecodeError) -> String {
+  "expected: "
+  <> error.expected
+  <> " found: "
+  <> error.found
+  <> " path: "
+  <> error.path |> string.join(".")
 }

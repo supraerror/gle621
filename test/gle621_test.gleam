@@ -4,6 +4,7 @@ import gle621/post
 import gleam/dict
 import gleam/http
 import gleam/http/request
+import gleam/http/response
 import gleam/json
 import gleam/option.{None, Some}
 import gleam/string
@@ -74,4 +75,15 @@ pub fn posts_request_test() {
   assert req.path == "/posts.json"
   assert request.get_query(req)
     == Ok([#("tags", "kirby"), #("limit", "320"), #("v2", "true")])
+}
+
+pub fn decode_unexpected_status_test() {
+  let resp = response.new(404) |> response.set_body("not found")
+  assert gle621.decode_post(resp)
+    == Error(gle621.UnexpectedStatus(404, "not found"))
+}
+
+pub fn decode_invalid_body_test() {
+  let resp = response.new(200) |> response.set_body("{}")
+  let assert Error(gle621.InvalidBody(_)) = gle621.decode_post(resp)
 }
