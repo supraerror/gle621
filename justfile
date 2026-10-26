@@ -1,8 +1,7 @@
-alias r := run
+alias t := test
 
-run:
-    gleam run
+test:
+    gleam test
 
 build:
     gleam build
-    

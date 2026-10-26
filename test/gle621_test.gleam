@@ -1,3 +1,4 @@
+import gle621
 import gle621/client
 import gle621/post
 import gleam/dict
@@ -65,4 +66,12 @@ pub fn new_custom_invalid_url_test() {
   assert client.new_custom("ftp://booru.example.com", "u", "k") == Error(Nil)
   assert client.new_custom("https://booru.example.com/api", "u", "k")
     == Error(Nil)
+}
+
+pub fn posts_request_test() {
+  let req = gle621.posts_request(client.new_safe("user", "key"), "kirby", 500)
+  assert req.host == "e926.net"
+  assert req.path == "/posts.json"
+  assert request.get_query(req)
+    == Ok([#("tags", "kirby"), #("limit", "320"), #("v2", "true")])
 }
