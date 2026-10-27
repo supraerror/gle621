@@ -77,6 +77,26 @@ pub fn posts_request_test() {
     == Ok([#("tags", "kirby"), #("limit", "320"), #("v2", "true")])
 }
 
+pub fn next_page_request_test() {
+  let first = gle621.posts_request(client.new("user", "key"), "kirby", 2)
+  let assert Ok(posts) =
+    gle621.decode_posts(
+      response.new(200) |> response.set_body("[" <> video_post <> "]"),
+    )
+  let assert Some(second) = gle621.next_page_request(first, posts)
+  assert request.get_query(second)
+    == Ok([
+      #("tags", "kirby"),
+      #("limit", "2"),
+      #("v2", "true"),
+      #("page", "b6800735"),
+    ])
+  // the cursor is replaced, not appended
+  let assert Some(third) = gle621.next_page_request(second, posts)
+  assert request.get_query(third) == request.get_query(second)
+  assert gle621.next_page_request(first, []) == None
+}
+
 pub fn decode_unexpected_status_test() {
   let resp = response.new(404) |> response.set_body("not found")
   assert gle621.decode_post(resp)

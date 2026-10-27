@@ -27,6 +27,7 @@ import gleam/http/response.{type Response}
 import gleam/int
 import gleam/json
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
@@ -69,7 +70,37 @@ pub fn post_request(cl: E6Client, id: Int) -> Request(String) {
   |> request.set_query([v2])
 }
 
-/// Decodes the response to `posts_request`.
+/// Request for the page after `posts`, the page that `previous` returned.
+/// `None` when `posts` is empty: there is nothing left to fetch.
+///
+/// Pages are chained with the `page=b<id>` cursor, so it only works with the
+/// default order (by id): do not combine it with an `order:` tag.
+///
+/// e621 allows about 2 requests per second: wait at least 0.5 s between
+/// two pages, or you will get `UnexpectedStatus(503, _)`.
+///
+/// ```gleam
+/// let first = gle621.posts_request(e6, "kirby", 320)
+/// // send `first`, decode `posts`, then:
+/// let next = gle621.next_page_request(first, posts)
+/// ```
+pub fn next_page_request(
+  previous: Request(String),
+  posts: List(E6Post),
+) -> Option(Request(String)) {
+  case list.last(posts) {
+    Ok(last) -> {
+      let query =
+        request.get_query(previous)
+        |> result.unwrap([])
+        |> list.key_set("page", "b" <> int.to_string(last.id))
+      Some(request.set_query(previous, query))
+    }
+    Error(_) -> None
+  }
+}
+
+/// Decodes the response to `posts_request` or `next_page_request`.
 pub fn decode_posts(
   response: Response(String),
 ) -> Result(List(E6Post), E6Error) {
