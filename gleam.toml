@@ -1,11 +1,12 @@
 name = "gle621"
 version = "1.0.0"
+# Keep in sync with the User-Agent in src/gle621/client.gleam
 
 # Fill out these fields if you intend to generate HTML documentation or publish
 # your project to the Hex package manager.
 #
-# description = ""
-# licences = ["Apache-2.0"]
+description = "A Gleam client for the e621 / e926 API (v2 format)"
+licences = ["Apache-2.0"]
 # repository = { type = "github", user = "", repo = "" }
 # links = [{ title = "Website", href = "" }]
 #
