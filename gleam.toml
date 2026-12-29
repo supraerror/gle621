@@ -7,7 +7,7 @@ version = "1.0.0"
 #
 description = "A Gleam client for the e621 / e926 API (v2 format)"
 licences = ["Apache-2.0"]
-# repository = { type = "github", user = "", repo = "" }
+repository = { type = "github", user = "supraerror", repo = "gle621" }
 # links = [{ title = "Website", href = "" }]
 #
 # For a full reference of all the available options, you can have a look at
